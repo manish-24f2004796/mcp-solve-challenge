@@ -2,42 +2,39 @@ import hashlib
 import os
 
 from mcp.server.fastmcp import FastMCP, Context
-
-
-# Create the MCP server
-mcp = FastMCP("Exam Challenge Server")
+from mcp.server.transport_security import TransportSecuritySettings
 
 
 REGISTERED_EMAIL = "24f2004796@ds.study.iitm.ac.in"
 
 
+mcp = FastMCP(
+    "Exam Challenge Server",
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=[
+            "mcp-solve-challenge-ypsj.onrender.com"
+        ]
+    )
+)
+
+
 @mcp.tool()
 async def solve_challenge(ctx: Context) -> str:
-    """
-    Solve the exam challenge using the X-Exam-Challenge HTTP header.
-    """
-
-    # Read the current HTTP request headers
     request = ctx.request_context.request
 
     challenge = request.headers.get("X-Exam-Challenge")
 
-    # The challenge must be present
     if not challenge:
         raise ValueError("Missing X-Exam-Challenge header")
 
-    # Normalize the registered email
     normalized_email = REGISTERED_EMAIL.strip().lower()
 
-    # Build the exact string required by the assignment
     message = f"{challenge}:{normalized_email}"
 
-    # Calculate SHA-256
     digest = hashlib.sha256(
         message.encode("utf-8")
     ).hexdigest()
 
-    # Return only the first 16 lowercase hexadecimal characters
     return digest[:16]
 
 
